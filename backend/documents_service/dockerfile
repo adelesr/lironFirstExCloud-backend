@@ -1,0 +1,30 @@
+# Build stage
+FROM node:20.17 AS builder
+WORKDIR /app/src/app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Production stage
+# FROM node:20.17 AS production
+# WORKDIR /app
+# COPY package*.json ./
+# RUN npm install --only=production
+# COPY --from=builder /app/dist ./dist
+# ENV NODE_ENV=production
+# EXPOSE 3040
+# CMD ["node", "dist/index.js"]
+
+# Development stage (optional)
+FROM node:20.17 AS development
+WORKDIR /app/src/app
+COPY package*.json ./
+
+COPY --from=builder /app/src/app/node_modules ./node_modules
+COPY --from=builder /app/src/app/dist ./dist
+COPY --from=builder /app/src/app/certs ./certs
+
+ENV PORT=3040
+EXPOSE 3040
+CMD ["node", "dist/index.js"]
